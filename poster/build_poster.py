@@ -189,18 +189,22 @@ def build():
 
     # ===== header =====
     HEAD = 535
+    HX = 1060   # header text centre: left of the Showcase QR card
     c.setFillColor(NAVY); c.rect(0, H - HEAD, W, HEAD, fill=1, stroke=0)
     c.setFillColor(GOLD); c.rect(0, H - HEAD - 12, W, 12, fill=1, stroke=0)
     lh = 130; lw = lh * 1523 / 395
     c.drawImage(ImageReader(LOGO), M, H - 60 - lh, lw, lh, mask="auto")
-    c.setFillColor(white); c.setFont("Helvetica", 40); c.drawRightString(W - M - 200, H - 90, "Computer Science · Capstone 2 · Fall 2026")
-    c.setFillColor(HexColor("#E8D9B0")); c.setFont("Helvetica", 34); c.drawRightString(W - M - 200, H - 140, "Scan for the live memory atlas demo")
-    c.drawImage(qr_img(URL), W - M - 170, H - 40 - 170, 170, 170)
-    c.setFillColor(white); c.setFont("Helvetica-Bold", 150); c.drawCentredString(W/2, H - 332, "Late-Stage Dementia Simulation")
-    c.setFillColor(white); c.setFont("Helvetica", 46); c.drawCentredString(W/2, H - 420, "A simulated patient so caretakers can practice reminiscence therapy safely")
+    c.setFillColor(white); c.setFont("Helvetica", 40); c.drawRightString(W - M - 440, H - 90, "Computer Science · Capstone 2 · Fall 2026")
+    # Showcase QR: cropped to the code + banner, in its own white panel with a quiet zone
+    qh = 395; qw = qh * 1000 / 1135; pad = 24
+    px, py, pw, ph = W - M - qw - 2 * pad, H - 40 - qh - 2 * pad, qw + 2 * pad, qh + 2 * pad
+    c.setFillColor(white); c.setStrokeColor(GOLD); c.setLineWidth(8); c.roundRect(px, py, pw, ph, 24, fill=1, stroke=1)
+    c.drawImage(ImageReader(os.path.join(HERE, "showcase-live-qr-cropped.png")), px + pad, py + pad, qw, qh)
+    c.setFillColor(white); c.setFont("Helvetica-Bold", 124); c.drawString(M, H - 332, "Late-Stage Dementia Simulation")
+    c.setFillColor(white); c.setFont("Helvetica", 46); c.drawString(M, H - 420, "A simulated patient so caretakers can practice reminiscence therapy safely")
     c.setFillColor(HexColor("#E8D9B0")); c.setFont("Helvetica", 36)
-    c.drawCentredString(W/2, H - 475, "Rayhan Jared Marrero Ramirez · Luna Irizarry · Nicolas Espinosa · Nicole Sophia Sanchez · Sebastian Diaz")
-    c.drawCentredString(W/2, H - 515, "Instructor: Prof. Seyedmasoud Sadjadi · Product Owner: Chen Chen")
+    c.drawString(M, H - 475, "Rayhan Jared Marrero Ramirez · Luna Irizarry · Nicolas Espinosa · Nicole Sophia Sanchez · Sebastian Diaz")
+    c.drawString(M, H - 515, "Instructor: Prof. Seyedmasoud Sadjadi · Product Owner: Chen Chen")
     y = H - HEAD - 12 - 90
 
     # ===== problem | solution =====
