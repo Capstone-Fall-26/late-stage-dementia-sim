@@ -17,8 +17,19 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Flowable, Paragraph
 
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.fonts import addMapping
+_F = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts")
+# Embedded fonts (Arimo = Arial/Helvetica metric clone, Apache-2.0) so the PDF prints identically anywhere
+pdfmetrics.registerFont(TTFont("Helv", os.path.join(_F, "Arimo-Regular.ttf")))
+pdfmetrics.registerFont(TTFont("Helv-Bold", os.path.join(_F, "Arimo-Bold.ttf")))
+pdfmetrics.registerFont(TTFont("Mono-Bold", os.path.join(_F, "DejaVuSansMono-Bold.ttf")))
+pdfmetrics.registerFontFamily("Helv", normal="Helv", bold="Helv-Bold", italic="Helv", boldItalic="Helv-Bold")
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "poster_36x48_portrait.pdf")
+TITLE = "Designing a Simulated Training Agent for Dementia Care Students to Conduct Reminiscence Therapy · Team B"
+OUT = os.path.join(HERE, TITLE + ".pdf")
 LOGO = os.path.join(HERE, "Color", "eng-comp-horizontal-fiu-white-gold.png")
 URL = "https://capstone-fall-26.github.io/late-stage-dementia-sim/"
 
@@ -31,8 +42,8 @@ GAP = 80
 COL = (CW - GAP) / 2
 
 # ---- type: Helvetica only (FIU official sans) ----
-body = ParagraphStyle("b", fontName="Helvetica", fontSize=32, leading=42, textColor=INK)
-bul = ParagraphStyle("u", parent=body, leftIndent=44, bulletIndent=0, bulletFontName="Helvetica-Bold", bulletFontSize=32, bulletColor=GOLD, spaceAfter=10)
+body = ParagraphStyle("b", fontName="Helv", fontSize=32, leading=42, textColor=INK)
+bul = ParagraphStyle("u", parent=body, leftIndent=44, bulletIndent=0, bulletFontName="Helv-Bold", bulletFontSize=32, bulletColor=GOLD, spaceAfter=10)
 lead = ParagraphStyle("l", parent=body, fontSize=36, leading=46, textColor=NAVY, spaceAfter=16)
 
 def P(t, s=body): return Paragraph(t, s)
@@ -97,7 +108,7 @@ def box(c, x, y, w, h, lines, fill=white, stroke=NAVY, tc=INK, fs=32, shape="rec
         c.roundRect(x, y, w, h, 14, fill=1, stroke=1)
     lh = fs * 1.22; ty = y + h/2 + (len(lines) - 1) * lh / 2 - fs * .32 - (14 if shape == "db" else 0)
     for i, t in enumerate(lines):
-        c.setFillColor(tc); c.setFont("Helvetica-Bold" if i == 0 else "Helvetica", fs)
+        c.setFillColor(tc); c.setFont("Helv-Bold" if i == 0 else "Helv", fs)
         c.drawCentredString(x + w/2, ty - i * lh, t)
 
 def arrow(c, pts, color=NAVY, dash=False, lw=6):
@@ -113,7 +124,7 @@ def arch(c):
     c.setLineWidth(4)
     c.setFillColor(PALE); c.setStrokeColor(NAVY); c.roundRect(900, 420, 1470, 340, 20, fill=1, stroke=1)
     c.setFillColor(HexColor("#FBF4E4")); c.setStrokeColor(GOLD); c.roundRect(900, 0, 1470, 390, 20, fill=1, stroke=1)
-    c.setFillColor(NAVY); c.setFont("Helvetica-Bold", 34); c.drawString(930, 710, "BEHAVIOR MODEL")
+    c.setFillColor(NAVY); c.setFont("Helv-Bold", 34); c.drawString(930, 710, "BEHAVIOR MODEL")
     c.setFillColor(HexColor("#7A5A16")); c.drawString(930, 335, "MEMORY MODEL")
     # left: user + engine + LLM
     box(c, 0, 600, 270, 110, ["Trainee"], PALE)
@@ -146,13 +157,13 @@ def term(c):
     w_, h_ = 1100, 640
     c.setFillColor(HexColor("#0F1623")); c.roundRect(0, 0, w_, h_, 18, fill=1, stroke=0)
     c.setFillColor(NAVY); c.roundRect(0, h_-80, w_, 80, 18, fill=1, stroke=0); c.rect(0, h_-80, w_, 40, fill=1, stroke=0)
-    c.setFillColor(white); c.setFont("Helvetica-Bold", 38); c.drawString(34, h_-56, "Chat with Maggie (Stage 7) + debug panel")
+    c.setFillColor(white); c.setFont("Helv-Bold", 38); c.drawString(34, h_-56, "Chat with Maggie (Stage 7) + debug panel")
     rows = [("#8FD3FF", "Trainee: How are you doing?"), ("#F5A9EE", "Maggie:  *eyes flutter half-closed*"), ("#8A94A8", "-" * 34),
             ("#FFD36B", "State ............ Agitated"), ("#E5E9F2", "Noisy hits ....... 1/4"), ("#E5E9F2", "Non-verbal ...... True"),
             ("#E5E9F2", "Max words ........ 0"), ("#E5E9F2", "Latency (ms) .... 1535.5")]
     y = h_ - 150
     for col, t in rows:
-        c.setFillColor(HexColor(col)); c.setFont("Courier-Bold", 38); c.drawString(34, y, t); y -= 58
+        c.setFillColor(HexColor(col)); c.setFont("Mono-Bold", 38); c.drawString(34, y, t); y -= 58
 
 
 STEPS = [("Trigger", "sensitive topic?"), ("Distress", "Markov state"), ("Symptoms", "words, cue, fog"), ("Recall", "noisy memory"),
@@ -162,16 +173,16 @@ def seq(c):  # native 2370 x 210
     for i, (t, sub) in enumerate(STEPS):
         x = i * (cw + g); mem = i in (3, 7)
         c.setFillColor(GOLD if mem else NAVY); c.roundRect(x, 0, cw, 210, 18, fill=1, stroke=0)
-        c.setFillColor(white); c.setFont("Helvetica-Bold", 60); c.drawString(x + 22, 138, str(i + 1))
-        c.setFont("Helvetica-Bold", 34); c.drawString(x + 22, 88, t)
-        c.setFont("Helvetica", 27); c.drawString(x + 22, 38, sub)
+        c.setFillColor(white); c.setFont("Helv-Bold", 60); c.drawString(x + 22, 138, str(i + 1))
+        c.setFont("Helv-Bold", 34); c.drawString(x + 22, 88, t)
+        c.setFont("Helv", 27); c.drawString(x + 22, 38, sub)
         if i < 7: arrow(c, [(x + cw + 2, 105), (x + cw + g - 2, 105)], color=GOLD if not mem else NAVY, lw=6)
 
 # ---- layout helpers ----
 def heading(c, x, y, w, text):
-    c.setFillColor(NAVY); c.setFont("Helvetica-Bold", 64); c.drawString(x, y - 56, text)
+    c.setFillColor(NAVY); c.setFont("Helv-Bold", 64); c.drawString(x, y - 56, text)
     c.setFillColor(GOLD); c.rect(x, y - 84, 150, 10, fill=1, stroke=0)
-    return y - 84 - 28
+    return y - 80 - 22
 
 def flow(c, x, y, w, items):
     for f in items:
@@ -183,28 +194,39 @@ def block(c, x, ytop, w, title, items):
     return flow(c, x, y, w, items)
 
 def build():
-    c = canvas.Canvas(OUT, pagesize=(W, H))
-    c.setTitle("Late-Stage Dementia Simulation - Showcase Poster")
+    c = canvas.Canvas(OUT, pagesize=(W, H), initialFontName="Helv", initialFontSize=32)
+    c.setTitle(TITLE)
     c.setAuthor("FIU Capstone Team")
 
     # ===== header =====
-    HEAD = 535
+    HEAD = 585
     HX = 1060   # header text centre: left of the Showcase QR card
     c.setFillColor(NAVY); c.rect(0, H - HEAD, W, HEAD, fill=1, stroke=0)
     c.setFillColor(GOLD); c.rect(0, H - HEAD - 12, W, 12, fill=1, stroke=0)
-    lh = 130; lw = lh * 1523 / 395
+    lh = 110; lw = lh * 1523 / 395
     c.drawImage(ImageReader(LOGO), M, H - 60 - lh, lw, lh, mask="auto")
-    c.setFillColor(white); c.setFont("Helvetica", 40); c.drawRightString(W - M - 440, H - 90, "Computer Science · Capstone 2 · Fall 2026")
+    c.setFillColor(white); c.setFont("Helv", 40); c.drawRightString(W - M - 440, H - 90, "Computer Science · Capstone 2 · Fall 2026")
     # Showcase QR: cropped to the code + banner, in its own white panel with a quiet zone
     qh = 395; qw = qh * 1000 / 1135; pad = 24
     px, py, pw, ph = W - M - qw - 2 * pad, H - 40 - qh - 2 * pad, qw + 2 * pad, qh + 2 * pad
     c.setFillColor(white); c.setStrokeColor(GOLD); c.setLineWidth(8); c.roundRect(px, py, pw, ph, 24, fill=1, stroke=1)
     c.drawImage(ImageReader(os.path.join(HERE, "showcase-live-qr-cropped.png")), px + pad, py + pad, qw, qh)
-    c.setFillColor(white); c.setFont("Helvetica-Bold", 124); c.drawString(M, H - 332, "Late-Stage Dementia Simulation")
-    c.setFillColor(white); c.setFont("Helvetica", 46); c.drawString(M, H - 420, "A simulated patient so caretakers can practice reminiscence therapy safely")
-    c.setFillColor(HexColor("#E8D9B0")); c.setFont("Helvetica", 36)
-    c.drawString(M, H - 475, "Rayhan Jared Marrero Ramirez · Luna Irizarry · Nicolas Espinosa · Nicole Sophia Sanchez · Sebastian Diaz")
-    c.drawString(M, H - 515, "Instructor: Prof. Seyedmasoud Sadjadi · Product Owner: Chen Chen")
+    # title: wrapped, left-aligned, left of the QR card
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    tfs, maxw = 80, px - 70 - M
+    lines, cur = [], ""
+    for wd in TITLE.split(" "):
+        t = (cur + " " + wd).strip()
+        if stringWidth(t, "Helv-Bold", tfs) > maxw: lines.append(cur); cur = wd
+        else: cur = t
+    lines.append(cur)
+    c.setFillColor(white); c.setFont("Helv-Bold", tfs)
+    ty = H - 275
+    for ln in lines: c.drawString(M, ty, ln); ty -= 92
+    c.setFillColor(HexColor("#E8D9B0")); c.setFont("Helv", 36)
+    c.drawString(M, ty + 92 - 70, "Rayhan Jared Marrero Ramirez · Luna Irizarry · Nicolas Espinosa · Nicole Sophia Sanchez · Sebastian Diaz")
+    c.drawString(M, ty + 92 - 112, "Instructor: Prof. Seyedmasoud Sadjadi · Product Owner: Chen Chen")
+    print("title lines:", len(lines), lines)
     y = H - HEAD - 12 - 90
 
     # ===== problem | solution =====
@@ -234,7 +256,7 @@ def build():
     # ===== demo (left) | technologies (right) =====
     yt = y
     y1 = heading(c, M, yt, COL, "Demo: Conversation + Output")
-    dd = Draw(term, 1100, 640, COL * .8); _, dh = dd.wrap(0, 0); dd.drawOn(c, M, y1 - dh)
+    dd = Draw(term, 1100, 640, COL * .72); _, dh = dd.wrap(0, 0); dd.drawOn(c, M, y1 - dh)
     y1 -= dh
     x2 = M + COL + GAP
     y2 = heading(c, x2, yt, COL, "Technologies")
@@ -242,7 +264,7 @@ def build():
     for i, (fn, lab) in enumerate([("python", "Python"), ("azure", "Microsoft Azure"), ("openai", "OpenAI"), ("milvus", "Milvus")]):
         r, k = divmod(i, 2); cx = x2 + k * cell; cy = y2 - r * (isz + 100)
         c.drawImage(ImageReader(os.path.join(HERE, "tech", fn + ".png")), cx + (cell - isz) / 2, cy - isz, isz, isz, mask="auto")
-        c.setFillColor(INK); c.setFont("Helvetica-Bold", 34); c.drawCentredString(cx + cell / 2, cy - isz - 45, lab)
+        c.setFillColor(INK); c.setFont("Helv-Bold", 34); c.drawCentredString(cx + cell / 2, cy - isz - 45, lab)
     y2 -= 2 * (isz + 100)
     y = min(y1, y2) - 50
 
@@ -263,7 +285,7 @@ def build():
     FT = 150
     c.setFillColor(NAVY); c.rect(0, 0, W, FT, fill=1, stroke=0)
     c.setFillColor(GOLD); c.rect(0, FT, W, 8, fill=1, stroke=0)
-    c.setFillColor(white); c.setFont("Helvetica", 32)
+    c.setFillColor(white); c.setFont("Helv", 32)
     c.drawCentredString(W/2, 95, "Acknowledgments: KFSCIS Capstone Program · Prof. Seyedmasoud Sadjadi")
     c.drawCentredString(W/2, 45, "FIU Knight Foundation School of Computing & Information Sciences · Capstone Program · capstone.cs.fiu.edu")
     print("content bottom y =", round(y), " footer top =", FT + 8, " slack =", round(y - FT - 8))
