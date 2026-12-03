@@ -212,10 +212,10 @@ def draw_page(c, panels, bg):
     qh = 395; qw = qh * 1000 / 1135; pad = 24
     px, py, pw, ph = W - M - qw - 2 * pad, H - 40 - qh - 2 * pad, qw + 2 * pad, qh + 2 * pad
     # badge, as in the template
-    bw, bh = 700, 190; bx = px - 70 - bw; by = H - 58 - bh
+    bw, bh = 560, 130; bx = px - 70 - bw; by = H - 58 - lh / 2 - bh / 2
     c.setFillColor(white); c.setStrokeColor(NAVY); c.setLineWidth(4); c.roundRect(bx, by, bw, bh, 12, fill=1, stroke=1)
-    c.setFillColor(NAVY); c.setFont("Helv-Bold", 48); c.drawCentredString(bx + bw / 2, by + 105, "COMPUTER SCIENCE")
-    c.setFillColor(SLATE); c.setFont("Helv", 36); c.drawCentredString(bx + bw / 2, by + 45, "Capstone 2 · Fall 2026")
+    c.setFillColor(NAVY); c.setFont("Helv-Bold", 40); c.drawCentredString(bx + bw / 2, by + 74, "COMPUTER SCIENCE")
+    c.setFillColor(SLATE); c.setFont("Helv", 30); c.drawCentredString(bx + bw / 2, by + 30, "Capstone 2 · Fall 2026")
     # Showcase QR card
     c.setFillColor(white); c.setStrokeColor(NAVY); c.setLineWidth(6); c.roundRect(px, py, pw, ph, 20, fill=1, stroke=1)
     c.drawImage(ImageReader(os.path.join(HERE, "showcase-live-qr-cropped.png")), px + pad, py + pad, qw, qh)
@@ -229,7 +229,7 @@ def draw_page(c, panels, bg):
         else: cur = t
     lines.append(cur)
     c.setFillColor(NAVY); c.setFont("Helv-Bold", tfs)
-    ty = H - 310
+    ty = H - 328
     for ln in lines: c.drawString(M, ty, ln); ty -= 88
     c.setFillColor(SLATE); c.setFont("Helv", 34)
     ty += 88 - 62
@@ -237,7 +237,7 @@ def draw_page(c, panels, bg):
     c.drawString(M, ty - 46, "Instructor: Prof. Seyedmasoud Sadjadi · Product Owner: Chen Chen")
     rule = ty - 46 - 50
     c.setFillColor(NAVY); c.rect(M, rule, CW, 4, fill=1, stroke=0)
-    y = rule - 40
+    y = rule - 24
 
     ix = lambda x: x + PAD
     iw = COL - 2 * PAD
