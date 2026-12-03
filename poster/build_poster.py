@@ -193,25 +193,33 @@ def block(c, x, ytop, w, title, items):
     y = heading(c, x, ytop, w, title)
     return flow(c, x, y, w, items)
 
-def build():
-    c = canvas.Canvas(OUT, pagesize=(W, H), initialFontName="Helv", initialFontSize=32)
-    c.setTitle(TITLE)
-    c.setAuthor("FIU Capstone Team")
+SLATE, PANEL = HexColor("#5B667E"), HexColor("#F2F4F8")   # template secondary text / panel fill
+LOGO_T = os.path.join(HERE, "kfscis_blue_print_trim.png")  # template header logo (FIU + KFSCIS, navy)
+PAD = 36
 
-    # ===== header =====
-    HEAD = 585
-    HX = 1060   # header text centre: left of the Showcase QR card
-    c.setFillColor(NAVY); c.rect(0, H - HEAD, W, HEAD, fill=1, stroke=0)
-    c.setFillColor(GOLD); c.rect(0, H - HEAD - 12, W, 12, fill=1, stroke=0)
-    lh = 110; lw = lh * 1523 / 395
-    c.drawImage(ImageReader(LOGO), M, H - 60 - lh, lw, lh, mask="auto")
-    c.setFillColor(white); c.setFont("Helv", 40); c.drawRightString(W - M - 440, H - 90, "Computer Science · Capstone 2 · Fall 2026")
-    # Showcase QR: cropped to the code + banner, in its own white panel with a quiet zone
+def heading(c, x, y, w, text):          # template style: navy bold, no underline
+    c.setFillColor(NAVY); c.setFont("Helv-Bold", 64); c.drawString(x, y - 56, text)
+    return y - 80 - 22
+
+def draw_page(c, panels, bg):
+    """Two passes: bg=True records panel rects, bg=False paints them first then content."""
+    rec = panels.append
+    def paint(x, top, w, bot):
+        rec((x, top, w, bot))
+    # ===== header (template: white, navy logo top-left, badge top-right, navy title, thin rule) =====
+    lw = 835; lh = lw * 541 / 2625
+    c.drawImage(ImageReader(LOGO_T), M, H - 58 - lh, lw, lh)
     qh = 395; qw = qh * 1000 / 1135; pad = 24
     px, py, pw, ph = W - M - qw - 2 * pad, H - 40 - qh - 2 * pad, qw + 2 * pad, qh + 2 * pad
-    c.setFillColor(white); c.setStrokeColor(GOLD); c.setLineWidth(8); c.roundRect(px, py, pw, ph, 24, fill=1, stroke=1)
+    # badge, as in the template
+    bw, bh = 560, 130; bx = px - 70 - bw; by = H - 58 - lh / 2 - bh / 2
+    c.setFillColor(white); c.setStrokeColor(NAVY); c.setLineWidth(4); c.roundRect(bx, by, bw, bh, 12, fill=1, stroke=1)
+    c.setFillColor(NAVY); c.setFont("Helv-Bold", 40); c.drawCentredString(bx + bw / 2, by + 74, "COMPUTER SCIENCE")
+    c.setFillColor(SLATE); c.setFont("Helv", 30); c.drawCentredString(bx + bw / 2, by + 30, "Capstone 2 · Fall 2026")
+    # Showcase QR card
+    c.setFillColor(white); c.setStrokeColor(NAVY); c.setLineWidth(6); c.roundRect(px, py, pw, ph, 20, fill=1, stroke=1)
     c.drawImage(ImageReader(os.path.join(HERE, "showcase-live-qr-cropped.png")), px + pad, py + pad, qw, qh)
-    # title: wrapped, left-aligned, left of the QR card
+    # title
     from reportlab.pdfbase.pdfmetrics import stringWidth
     tfs, maxw = 80, px - 70 - M
     lines, cur = [], ""
@@ -220,75 +228,101 @@ def build():
         if stringWidth(t, "Helv-Bold", tfs) > maxw: lines.append(cur); cur = wd
         else: cur = t
     lines.append(cur)
-    c.setFillColor(white); c.setFont("Helv-Bold", tfs)
-    ty = H - 275
-    for ln in lines: c.drawString(M, ty, ln); ty -= 92
-    c.setFillColor(HexColor("#E8D9B0")); c.setFont("Helv", 36)
-    c.drawString(M, ty + 92 - 70, "Rayhan Jared Marrero Ramirez · Luna Irizarry · Nicolas Espinosa · Nicole Sophia Sanchez · Sebastian Diaz")
-    c.drawString(M, ty + 92 - 112, "Instructor: Prof. Seyedmasoud Sadjadi · Product Owner: Chen Chen")
-    print("title lines:", len(lines), lines)
-    y = H - HEAD - 12 - 90
+    c.setFillColor(NAVY); c.setFont("Helv-Bold", tfs)
+    ty = H - 328
+    for ln in lines: c.drawString(M, ty, ln); ty -= 88
+    c.setFillColor(SLATE); c.setFont("Helv", 34)
+    ty += 88 - 62
+    c.drawString(M, ty, "Rayhan Jared Marrero Ramirez · Luna Irizarry · Nicolas Espinosa · Nicole Sophia Sanchez · Sebastian Diaz")
+    c.drawString(M, ty - 46, "Instructor: Prof. Seyedmasoud Sadjadi · Product Owner: Chen Chen")
+    rule = ty - 46 - 50
+    c.setFillColor(NAVY); c.rect(M, rule, CW, 4, fill=1, stroke=0)
+    y = rule - 24
+
+    ix = lambda x: x + PAD
+    iw = COL - 2 * PAD
+    CWi = CW - 2 * PAD
+
+    def pair(y, left, right):
+        """Two side-by-side panels; left/right(x, ytop, w) -> bottom y of their content."""
+        yl = left(M + PAD, y - PAD, iw); yr = right(M + COL + GAP + PAD, y - PAD, iw)
+        bot = min(yl, yr) - PAD + 24
+        paint(M, y, COL, bot); paint(M + COL + GAP, y, COL, bot)
+        return bot - 22
+
+    def full(y, fn):
+        yb = fn(M + PAD, y - PAD, CWi) - PAD + 10
+        paint(M, y, CW, yb)
+        return yb - 22
 
     # ===== problem | solution =====
-    yl = block(c, M, y, COL, "Problem", [
-        P("Practicing reminiscence therapy normally needs <b>real, vulnerable patients</b>.", lead),
-        B("Untrained caretakers can <b>harm</b> patients."),
-        B("Protocols may not be followed, so therapy is <b>ineffective</b>."),
-        ])
-    yr = block(c, M + COL + GAP, y, COL, "Our Solution", [
-        P("An <b>LLM patient</b> simulating dementia stages 5–7.", lead),
-        B("Speech, emotion and <b>memory</b> come from separate, inspectable models."),
-        B("<b>Mid-conversation status checks</b>: calm, confused, agitated, withdrawn."),
-        B("Every session saved to <b>.json</b> for review.")])
-    y = min(yl, yr) - 50
+    y = pair(y,
+        lambda x, t, w: block(c, x, t, w, "Problem", [
+            P("Practicing reminiscence therapy normally needs <b>real, vulnerable patients</b>.", lead),
+            B("Untrained caretakers can <b>harm</b> patients."),
+            B("Protocols may not be followed, so therapy is <b>ineffective</b>.")]),
+        lambda x, t, w: block(c, x, t, w, "Our Solution", [
+            P("An <b>LLM patient</b> simulating dementia stages 5–7.", lead),
+            B("Speech, emotion and <b>memory</b> come from separate, inspectable models."),
+            B("<b>Mid-conversation status checks</b>: calm, confused, agitated, withdrawn."),
+            B("Every session saved to <b>.json</b> for review.")]))
 
     # ===== architecture =====
-    y = heading(c, M, y, CW, "Architecture")
-    d = Draw(arch, 2370, 760, CW * .6); _, dh = d.wrap(0, 0)
-    d.drawOn(c, M + 280, y - dh)
-    y = y - dh - 60
+    def f_arch(x, t, w):
+        yy = heading(c, x, t, w, "Architecture")
+        d = Draw(arch, 2370, 760, w * .58); _, dh = d.wrap(0, 0)
+        d.drawOn(c, x + (w - d.w) / 2, yy - dh); return yy - dh
+    y = full(y, f_arch)
 
     # ===== communication sequence =====
-    y = heading(c, M, y, CW, "Communication Sequence: One Utterance, One Reply")
-    d = Draw(seq, 2370, 210, CW * .97); _, dh = d.wrap(0, 0); d.drawOn(c, M + 20, y - dh)
-    y = y - dh - 55
+    def f_seq(x, t, w):
+        yy = heading(c, x, t, w, "Communication Sequence: One Utterance, One Reply")
+        d = Draw(seq, 2370, 210, w); _, dh = d.wrap(0, 0); d.drawOn(c, x, yy - dh); return yy - dh
+    y = full(y, f_seq)
 
-    # ===== demo (left) | technologies (right) =====
-    yt = y
-    y1 = heading(c, M, yt, COL, "Demo: Conversation + Output")
-    dd = Draw(term, 1100, 640, COL * .72); _, dh = dd.wrap(0, 0); dd.drawOn(c, M, y1 - dh)
-    y1 -= dh
-    x2 = M + COL + GAP
-    y2 = heading(c, x2, yt, COL, "Technologies")
-    cell = COL / 2; isz = 150
-    for i, (fn, lab) in enumerate([("python", "Python"), ("azure", "Microsoft Azure"), ("openai", "OpenAI"), ("milvus", "Milvus")]):
-        r, k = divmod(i, 2); cx = x2 + k * cell; cy = y2 - r * (isz + 100)
-        c.drawImage(ImageReader(os.path.join(HERE, "tech", fn + ".png")), cx + (cell - isz) / 2, cy - isz, isz, isz, mask="auto")
-        c.setFillColor(INK); c.setFont("Helv-Bold", 34); c.drawCentredString(cx + cell / 2, cy - isz - 45, lab)
-    y2 -= 2 * (isz + 100)
-    y = min(y1, y2) - 50
+    # ===== demo | technologies =====
+    def f_demo(x, t, w):
+        yy = heading(c, x, t, w, "Demo: Conversation + Output")
+        dd = Draw(term, 1100, 640, w * .56); _, dh = dd.wrap(0, 0); dd.drawOn(c, x, yy - dh); return yy - dh
+    def f_tech(x, t, w):
+        yy = heading(c, x, t, w, "Technologies")
+        cell = w / 2; isz = 150
+        for i, (fn, lab) in enumerate([("python", "Python"), ("azure", "Microsoft Azure"), ("openai", "OpenAI"), ("milvus", "Milvus")]):
+            r, k = divmod(i, 2); cx = x + k * cell; cy = yy - r * (isz + 100)
+            c.drawImage(ImageReader(os.path.join(HERE, "tech", fn + ".png")), cx + (cell - isz) / 2, cy - isz, isz, isz, mask="auto")
+            c.setFillColor(INK); c.setFont("Helv-Bold", 34); c.drawCentredString(cx + cell / 2, cy - isz - 45, lab)
+        return yy - 2 * (isz + 100) + 40
+    y = pair(y, f_demo, f_tech)
 
     # ===== research background | results =====
-    yb = y
-    y1 = heading(c, M, yb, COL, "Research Background")
-    y1 = flow(c, M, y1, COL, [
-        B("<b>GDS/FAST stages 5\u20137</b>: sentences and naming errors, then misidentified people, then almost no speech."),
-        B("<b>Ribot\u2019s law</b>: recent memories fail first; remote ones last."),
-        B("<b>Anchored to the literature</b>: our parameters follow published dementia research. Silagi et al. (2015) found naming errors in about 30.5% of moderate-stage patients, Mitchell (2015) defines very late-stage speech as fewer than six intelligible words per day, and Steinberg et al. (2008) report agitation in 13\u201324% of patients each month.")])
-    y2 = heading(c, M + COL + GAP, yb, COL, "Results")
-    y2 = flow(c, M + COL + GAP, y2, COL, [
-        P("<b>Faithful memory recall falls with stage</b> while noise rises, as designed (400 queries per stage).", body),
-        Img(chart_bench(), COL * .52)])
-    y = min(y1, y2) - 40
+    y = pair(y,
+        lambda x, t, w: flow(c, x, heading(c, x, t, w, "Research Background"), w, [
+            B("<b>GDS/FAST stages 5–7</b>: sentences and naming errors, then misidentified people, then almost no speech."),
+            B("<b>Ribot’s law</b>: recent memories fail first; remote ones last."),
+            B("<b>Anchored to the literature</b>: our parameters follow published dementia research. Silagi et al. (2015) found naming errors in about 30.5% of moderate-stage patients, Mitchell (2015) defines very late-stage speech as fewer than six intelligible words per day, and Steinberg et al. (2008) report agitation in 13–24% of patients each month.")]),
+        lambda x, t, w: flow(c, x, heading(c, x, t, w, "Results"), w, [
+            P("<b>Faithful memory recall falls with stage</b> while noise rises, as designed (400 queries per stage).", body),
+            Img(chart_bench(), w * .5)]))
 
-    # ===== footer =====
+    # ===== footer (template: light, text only, thin rule) =====
     FT = 150
-    c.setFillColor(NAVY); c.rect(0, 0, W, FT, fill=1, stroke=0)
-    c.setFillColor(GOLD); c.rect(0, FT, W, 8, fill=1, stroke=0)
-    c.setFillColor(white); c.setFont("Helv", 32)
-    c.drawCentredString(W/2, 95, "Acknowledgments: KFSCIS Capstone Program · Prof. Seyedmasoud Sadjadi")
-    c.drawCentredString(W/2, 45, "FIU Knight Foundation School of Computing & Information Sciences · Capstone Program · capstone.cs.fiu.edu")
-    print("content bottom y =", round(y), " footer top =", FT + 8, " slack =", round(y - FT - 8))
+    c.setFillColor(NAVY); c.rect(M, FT, CW, 4, fill=1, stroke=0)
+    c.setFillColor(NAVY); c.setFont("Helv-Bold", 32)
+    c.drawString(M, 88, "Acknowledgments: KFSCIS Capstone Program · Prof. Seyedmasoud Sadjadi")
+    c.setFillColor(SLATE); c.setFont("Helv", 30)
+    c.drawString(M, 38, "FIU Knight Foundation School of Computing & Information Sciences  ·  Capstone Program  ·  capstone.cs.fiu.edu")
+    print("content bottom y =", round(y), " footer rule =", FT, " slack =", round(y - FT))
+
+def build():
+    panels = []
+    scratch = canvas.Canvas(io.BytesIO(), pagesize=(W, H), initialFontName="Helv", initialFontSize=32)
+    draw_page(scratch, panels, True)            # pass 1: measure panel rects
+    c = canvas.Canvas(OUT, pagesize=(W, H), initialFontName="Helv", initialFontSize=32)
+    c.setTitle(TITLE); c.setAuthor("FIU Capstone Team")
+    c.setFillColor(PANEL)
+    for x, top, w, bot in panels:
+        c.roundRect(x, bot, w, top - bot, 40, fill=1, stroke=0)
+    draw_page(c, [], False)                     # pass 2: content over panels
     c.save(); print(OUT)
 
 if __name__ == "__main__":
